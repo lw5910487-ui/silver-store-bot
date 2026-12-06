@@ -1,0 +1,70 @@
+name: Build Student Affairs APK
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.2"
+          channel: "stable"
+          cache: true
+
+      # Regenerate Android Gradle files using the same Flutter version
+      # and approach as the user's known-working reference project.
+      - name: Generate Android platform files
+        run: flutter create --platforms=android .
+
+      - name: Configure Android app settings
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              content = manifest.read_text(encoding="utf-8")
+              if "android.permission.INTERNET" not in content:
+                  content = content.replace(
+                      "<application",
+                      '<uses-permission android:name="android.permission.INTERNET" />\n    <application',
+                      1,
+                  )
+              manifest.write_text(content, encoding="utf-8")
+
+          gradle = Path("android/app/build.gradle")
+          if gradle.exists():
+              content = gradle.read_text(encoding="utf-8")
+              content = content.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
+              content = content.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 35")
+              content = content.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+              gradle.write_text(content, encoding="utf-8")
+          EOF
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-affairs-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
