@@ -31,9 +31,40 @@ class StudentAffairsApp extends StatelessWidget {
           ],
           builder: (context, child) => Directionality(
             textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            child: Stack(
+              children: [
+                Positioned.fill(child: child ?? const SizedBox.shrink()),
+                if (state.isLoggedIn)
+                  Positioned(
+                    left: 14,
+                    bottom: 86,
+                    child: SafeArea(
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        elevation: 5,
+                        borderRadius: BorderRadius.circular(28),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(28),
+                          onTap: state.toggleThemeMode,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(state.isLightMode ? Icons.dark_mode : Icons.light_mode, size: 19),
+                                const SizedBox(width: 6),
+                                Text(state.isLightMode ? 'الوضع الليلي' : 'الوضع النهاري', style: const TextStyle(fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          theme: AppThemes.forUser(state.currentUser),
+          theme: AppThemes.forUser(state.currentUser, lightMode: state.isLightMode),
           home: state.isLoggedIn ? const HomeScreen() : const LoginScreen(),
         );
       },

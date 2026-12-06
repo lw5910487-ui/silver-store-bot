@@ -1,25 +1,45 @@
 import 'package:url_launcher/url_launcher.dart';
 
 /// تجهيز رسائل واتساب عبر روابط wa.me الرسمية.
-/// ملاحظة تقنية: يتم فتح محادثة واتساب مع الرسالة جاهزة للمراجعة والإرسال
-/// اليدوي، ولا يتم ادعاء إرسال تلقائي دون WhatsApp Business API.
+/// يفتح المحادثة والرسالة جاهزة، ويترك الإرسال النهائي للمستخدم.
 class WhatsAppHelper {
-  /// تطبيع رقم الهاتف إلى صيغة دولية (يفترض بداية بالصيغة المحلية 967).
+  /// يحول الأرقام العربية إلى إنجليزية ثم يوحد الرقم إلى مفتاح اليمن.
   static String normalizePhone(String raw) {
-    var p = raw.replaceAll(RegExp(r'[^\d+]'), '');
-    if (p.startsWith('+')) p = p.substring(1);
-    if (p.startsWith('00')) p = p.substring(2);
-    if (p.startsWith('0')) p = '967${p.substring(1)}';
-    if (!p.startsWith('967')) p = '967$p';
-    return p;
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    var value = raw.trim();
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(arabic[i], '$i');
+      value = value.replaceAll(persian[i], '$i');
+    }
+
+    var phone = value.replaceAll(RegExp(r'[^0-9]'), '');
+    if (phone.startsWith('00')) phone = phone.substring(2);
+    if (phone.startsWith('0')) phone = phone.substring(1);
+    if (!phone.startsWith('967')) phone = '967$phone';
+    return phone;
   }
 
-  /// فتح محادثة واتساب برسالة جاهزة.
+  /// فتح محادثة واتساب برسالة جاهزة. لا نعتمد على canLaunchUrl لأن
+  /// فحص الروابط قد يرجع false على بعض إصدارات Android رغم إمكانية فتحها.
   static Future<bool> sendMessage(String phone, String message) async {
-    final uri = Uri.parse(
-        'https://wa.me/${normalizePhone(phone)}?text=${Uri.encodeComponent(message)}');
-    if (await canLaunchUrl(uri)) {
-      return launchUrl(uri, mode: LaunchMode.externalApplication);
+    final number = normalizePhone(phone);
+    // أرقام اليمن بعد المفتاح عادةً 9 أرقام؛ نرفض الرقم الفارغ/غير المكتمل.
+    if (!RegExp(r'^967\d{9}$').hasMatch(number)) return false;
+
+    final urls = <Uri>[
+      Uri.https('wa.me', '/$number', {'text': message}),
+      Uri.https('api.whatsapp.com', '/send', {'phone': number, 'text': message}),
+    ];
+
+    for (final uri in urls) {
+      try {
+        if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+          return true;
+        }
+      } catch (_) {
+        // جرّب الرابط البديل عند تعذر فتح الرابط الأول.
+      }
     }
     return false;
   }

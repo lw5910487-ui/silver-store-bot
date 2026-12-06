@@ -141,9 +141,17 @@ class _SheetDetailScreenState extends State<SheetDetailScreen> {
           FilledButton.icon(
             icon: const Icon(Icons.send),
             label: const Text('فتح واتساب'),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              WhatsAppHelper.sendMessage(st.parentPhone, msg);
+              final opened = await WhatsAppHelper.sendMessage(st.parentPhone, msg);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(opened
+                      ? 'تم فتح واتساب، راجع الرسالة واضغط إرسال.'
+                      : 'تعذر فتح واتساب. تأكد من رقم ولي الأمر بصيغة يمنية صحيحة.'),
+                ),
+              );
             },
           ),
         ],

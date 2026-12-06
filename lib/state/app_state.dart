@@ -6,6 +6,12 @@ import '../models/models.dart';
 /// حالة الجلسة الحالية: المستخدم المسجل دخوله والصلاحيات.
 class AppState extends ChangeNotifier {
   AppUser? currentUser;
+  bool isLightMode = false;
+
+  void toggleThemeMode() {
+    isLightMode = !isLightMode;
+    notifyListeners();
+  }
 
   static final AppState instance = AppState._internal();
   AppState._internal();
@@ -106,9 +112,19 @@ class AppThemes {
     );
   }
 
-  static ThemeData forUser(AppUser? u) => switch (u?.themeKey) {
+  static ThemeData forUser(AppUser? u, {bool lightMode = false}) {
+    if (!lightMode) {
+      return switch (u?.themeKey) {
         'rose' => rose(),
         'blue' => blue(),
         _ => royal(),
       };
+    }
+    final accent = switch (u?.themeKey) {
+      'rose' => const Color(0xFFE8B4C8),
+      'blue' => const Color(0xFF2867A8),
+      _ => const Color(0xFFB58B16),
+    };
+    return _base(const Color(0xFFF5F5F7), accent, const Color(0xFF333333));
+  }
 }
