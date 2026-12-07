@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('أهلاً بك، ${user.name} ${user.isAdmin ? '👑' : '🎒'}',
+                    Text('أهلاً بك، ${user.name} ${user.isAdmin ? '👑' : (user.username == 'arwa' ? '🌹' : '🎓')}',
                         style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),

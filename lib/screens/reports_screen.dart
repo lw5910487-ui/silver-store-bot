@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../db/database_helper.dart';
 import '../models/models.dart';
@@ -22,6 +25,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<Level> _levels = [];
   String _month = DateFormat('yyyy-MM').format(DateTime.now());
   bool _busy = false;
+  String? _lastReportPath;
+  String? _lastReportName;
 
   @override
   void initState() {
@@ -63,10 +68,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
     setState(() => _busy = true);
     try {
       final path = await job();
+      _lastReportPath = path;
+      _lastReportName = path.split(Platform.pathSeparator).last;
       await AppState.instance.logAction(label, '$_month – $path');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('✅ تم إنشاء التقرير:\n$path')),
+          const SnackBar(content: Text('✅ تم إنشاء التقرير بنجاح. يمكنك الآن حفظه أو مشاركته.')),
         );
       }
     } catch (e) {
@@ -77,6 +84,41 @@ class _ReportsScreenState extends State<ReportsScreen> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveLastReport() async {
+    final path = _lastReportPath;
+    if (path == null) return;
+    try {
+      final bytes = await File(path).readAsBytes();
+      final saved = await FilePicker.platform.saveFile(
+        dialogTitle: 'حفظ التقرير PDF',
+        fileName: _lastReportName ?? 'report.pdf',
+        bytes: bytes,
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(saved == null ? 'تم إلغاء الحفظ' : '✅ تم حفظ التقرير بنجاح'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ التقرير: $e')),
+      );
+    }
+  }
+
+  Future<void> _shareLastReport() async {
+    final path = _lastReportPath;
+    if (path == null) return;
+    try {
+      await Share.shareXFiles([XFile(path)], text: 'تقرير شؤون الطلاب');
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذرت مشاركة التقرير: $e')),
+      );
     }
   }
 
@@ -163,6 +205,38 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     'إنشاء تقرير شامل للمعهد',
                   ),
                 ),
+                if (_lastReportPath != null) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Row(children: [
+                            Icon(Icons.check_circle, color: Colors.green),
+                            SizedBox(width: 8),
+                            Expanded(child: Text('التقرير جاهز', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                          ]),
+                          const SizedBox(height: 6),
+                          Text(_lastReportName ?? 'ملف PDF'),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            onPressed: _saveLastReport,
+                            icon: const Icon(Icons.download),
+                            label: const Text('حفظ / تحميل PDF على الجهاز'),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _shareLastReport,
+                            icon: const Icon(Icons.share),
+                            label: const Text('مشاركة التقرير'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 if (AppState.instance.isAdmin)
                   Card(

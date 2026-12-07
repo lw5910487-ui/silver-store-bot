@@ -56,9 +56,9 @@ class AppThemes {
       );
 
   static ThemeData rose() => _base(
-        const Color(0xFFFFF0F5),
-        const Color(0xFFE8B4C8),
-        const Color(0xFFD4AF37),
+        const Color(0xFF3A1028),
+        const Color(0xFFB83270),
+        const Color(0xFFFFD6E7),
       );
 
   static ThemeData blue() => _base(
@@ -121,7 +121,7 @@ class AppThemes {
       };
     }
     final accent = switch (u?.themeKey) {
-      'rose' => const Color(0xFFE8B4C8),
+      'rose' => const Color(0xFFB83270),
       'blue' => const Color(0xFF2867A8),
       _ => const Color(0xFFB58B16),
     };
