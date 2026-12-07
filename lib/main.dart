@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/developer_screen.dart';
 import 'state/app_state.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // تهيئة بيانات التاريخ والوقت باللغة العربية قبل بناء الواجهة.
+  // يمنع ظهور شاشة Flutter الحمراء عند فتح الصفحة الرئيسية بعد تسجيل الدخول.
+  await initializeDateFormatting('ar');
   runApp(const StudentAffairsApp());
 }
 
